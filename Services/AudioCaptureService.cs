@@ -8,7 +8,7 @@ public sealed record AudioDeviceInfo(string Id, string Name, bool IsDefault);
 
 /// <summary>
 /// Captures Windows system audio via WASAPI Loopback and computes a 128-band stereo FFT spectrum
-/// (64 left + 64 right) matching Wallpaper Engine's wallpaperRegisterAudioListener format.
+/// (64 left + 64 right) for the web visualizer audio listener format.
 /// </summary>
 public sealed class AudioCaptureService : IDisposable
 {
@@ -212,7 +212,7 @@ public sealed class AudioCaptureService : IDisposable
                     if (mr > peakR) peakR = mr;
                 }
 
-                // Slight tilt boost for higher frequencies & perceptual curve matching Wallpaper Engine
+                // Slight tilt boost for higher frequencies & perceptual curve for the visualizer
                 float tilt = 1.0f + (b / (float)BandsPerChannel) * 2.2f;
                 float vL = MathF.Min(1.35f, MathF.Pow(peakL * 14f * tilt, 0.72f));
                 float vR = MathF.Min(1.35f, MathF.Pow(peakR * 14f * tilt, 0.72f));

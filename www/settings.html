@@ -153,7 +153,7 @@
     font-size: 12px; color: var(--muted);
   }
 
-  /* Presets Gallery (Wallpaper Engine Playlist style: rectangles with photo inside) */
+  /* Presets Gallery (cards with photo preview inside) */
   .preset-creator {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 16px; margin-bottom: 18px; display: flex; align-items: center; gap: 14px;
@@ -363,7 +363,7 @@
       uiLangHint: 'Язык интерфейса окна настроек и названий параметров',
       langAuto: 'Авто (как в системе)',
       displayMode: 'Режим отображения',
-      displayModeHint: 'Обои работают прямо за значками рабочего стола без Wallpaper Engine',
+      displayModeHint: 'Обои работают прямо за значками рабочего стола',
       modeDesktop: 'Обои рабочего стола (под иконками)',
       modeWindow: 'Отдельное окно',
       monitor: 'Монитор',
@@ -440,7 +440,7 @@
       uiLangHint: 'Language of the settings window and property labels',
       langAuto: 'Auto (system)',
       displayMode: 'Display mode',
-      displayModeHint: 'Runs directly behind desktop icons without Wallpaper Engine',
+      displayModeHint: 'Runs directly behind desktop icons',
       modeDesktop: 'Desktop wallpaper (behind icons)',
       modeWindow: 'Standalone window',
       monitor: 'Monitor',
@@ -517,7 +517,7 @@
       uiLangHint: '设置窗口和参数名称的显示语言',
       langAuto: '自动（跟随系统）',
       displayMode: '显示模式',
-      displayModeHint: '无需 Wallpaper Engine 即可直接在桌面图标后运行',
+      displayModeHint: '直接在桌面图标后运行',
       modeDesktop: '桌面壁纸（图标下方）',
       modeWindow: '独立窗口',
       monitor: '显示器',
@@ -594,7 +594,7 @@
       uiLangHint: '設定画面と項目名の表示言語',
       langAuto: '自動（システム準拠）',
       displayMode: '表示モード',
-      displayModeHint: 'Wallpaper Engineなしでデスクトップアイコンの背面に表示',
+      displayModeHint: 'デスクトップアイコンの背面に直接表示',
       modeDesktop: 'デスクトップ壁紙（アイコンの背面）',
       modeWindow: '独立ウィンドウ',
       monitor: 'モニター',
@@ -671,7 +671,7 @@
       uiLangHint: '설정 창과 항목 이름의 표시 언어',
       langAuto: '자동 (시스템 언어)',
       displayMode: '표시 모드',
-      displayModeHint: 'Wallpaper Engine 없이 바탕화면 아이콘 뒤에서 실행',
+      displayModeHint: '바탕화면 아이콘 뒤에서 직접 실행',
       modeDesktop: '바탕화면 배경 (아이콘 뒤)',
       modeWindow: '독립 창',
       monitor: '모니터',
@@ -1479,7 +1479,7 @@
         { title: 'subBgOpts', rest: true }
       ],
       textgroup: [
-        { title: 'subLayoutFont', keys: ['layoutmode', 'offset', 'fontsize', 'dimamount'] },
+        { title: 'subLayoutFont', keys: ['layoutmode', 'offset', 'fontsize', 'dimamount', 'rutranslation'] },
         { title: 'subAnim', keys: ['lyricmode', 'typefill', 'typecursor', 'lyriclift', 'lyricblur'] },
         { title: 'subColors', rest: true }
       ],

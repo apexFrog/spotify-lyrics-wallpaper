@@ -65,7 +65,7 @@ public sealed class WallpaperForm : Form
         core.AddWebResourceRequestedFilter("https://wallpaper.local/localfile*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += OnLocalFileRequested;
 
-        // Inject Wallpaper Engine compatibility bridge before index.html runs
+        // Inject native host compatibility bridge before index.html runs
         var bridgePath = Path.Combine(_wwwDir, "bridge.js");
         if (File.Exists(bridgePath))
         {
@@ -103,6 +103,13 @@ public sealed class WallpaperForm : Form
                 {
                     MediaSeekRequested?.Invoke(sec);
                 }
+                else if (msgType == "fetchTranslation")
+                {
+                    int token = root.TryGetProperty("token", out var tokEl) && tokEl.TryGetInt32(out var tk) ? tk : 0;
+                    var artist = root.TryGetProperty("artist", out var arEl) ? arEl.GetString() ?? "" : "";
+                    var title = root.TryGetProperty("title", out var tiEl) ? tiEl.GetString() ?? "" : "";
+                    _ = HandleFetchTranslationAsync(token, artist, title);
+                }
             }
         }
         catch { }
@@ -113,6 +120,37 @@ public sealed class WallpaperForm : Form
         if (!_webReady || IsDisposed) return;
         var json = JsonSerializer.Serialize(new { type = "desktopClick", nx, ny });
         PostJsonSafe(json);
+    }
+
+    private async Task HandleFetchTranslationAsync(int token, string artist, string title)
+    {
+        try
+        {
+            var res = await AmalgamaTranslationService.FetchTranslationAsync(artist, title);
+            if (!_webReady || IsDisposed) return;
+            var json = JsonSerializer.Serialize(new
+            {
+                type = "translationResult",
+                token,
+                found = res.Found,
+                url = res.Url,
+                pairs = res.Pairs.Select(p => new { o = p.O, t = p.T })
+            });
+            PostJsonSafe(json);
+        }
+        catch
+        {
+            if (!_webReady || IsDisposed) return;
+            var json = JsonSerializer.Serialize(new
+            {
+                type = "translationResult",
+                token,
+                found = false,
+                url = "",
+                pairs = Array.Empty<object>()
+            });
+            PostJsonSafe(json);
+        }
     }
 
     private void OnLocalFileRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs e)
@@ -216,7 +254,7 @@ public sealed class WallpaperForm : Form
     {
         if (!_webReady || IsDisposed) return;
 
-        // Convert to Wallpaper Engine format: { propName: { value: ... } }
+        // Convert to web renderer property format: { propName: { value: ... } }
         var wrapped = new Dictionary<string, object>(props.Count);
         foreach (var kv in props)
         {

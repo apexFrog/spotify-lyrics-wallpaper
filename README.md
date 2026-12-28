@@ -4,7 +4,7 @@
 
 **Живые обои рабочего стола для Windows 10 и Windows 11 с синхронными текстами песен, HD-обложками и аудио-визуализатором**
 
-Синхронные тексты (LRCLIB), динамический фон по палитре обложки, эквалайзер, часы, управление плеером прямо с рабочего стола и пресеты — без стороннего софта вроде Wallpaper Engine.
+Синхронные тексты (LRCLIB), перевод песен на русский, динамический фон по палитре обложки, эквалайзер, часы, управление плеером прямо с рабочего стола и пресеты — полностью автономное приложение.
 
 [![Latest Release](https://img.shields.io/github/v/release/apexFrog/spotify-lyrics-wallpaper?label=Release&style=for-the-badge&color=111114)](https://github.com/apexFrog/spotify-lyrics-wallpaper/releases/latest)
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP%20Archive-2ea44f?style=for-the-badge&logo=windows)](https://github.com/apexFrog/spotify-lyrics-wallpaper/releases/latest/download/SpotifyLyricsWallpaper-win-x64.zip)
@@ -37,6 +37,7 @@
   - *Плавное проявление букв* (`letters`)
   - *Прыгающие слова* (`jump`)
   - Настройка шрифта, тени, обводки, подложки активной строки, сдвига тайминга и размытия неактивных строк.
+- **Перевод текстов песен на русский (Amalgama-lab)** — автоматический построчный перевод отображается маленьким серым шрифтом под каждой строкой оригинала (включается/отключается в настройках текста).
 - **10 режимов живого фона по палитре обложки** — адаптивные волны (`Waves`, `Waves 2`, `Waves 3`), мягкие пятна (`Blobs`), градиентная сетка (`Mesh`), звёздный полёт с реакцией на громкость (`Stars`), снегопад (`Snow`), размытая обложка (`Blur Cover`), сплошной цвет (`Solid`) и собственное изображение (`Image`).
 - **Аудио-визуализатор в реальном времени (WASAPI Loopback)** — 5 стилей эквалайзера (`Bars`, `Mirror`, `Dashes`, `Blocks`, `Wave`) с захватом системного звука через NAudio и выбором аудиоустройства.
 - **Гибкий интерфейс и управление с рабочего стола** — 3 раскладки (`Classic`, `Mirror`, `Cinema`), стили обложки (`Rounded`, `Circle`, `Vinyl`), часы с датой и днём недели, прогресс-бар и кликабельные кнопки управления плеером и перемотки прямо на рабочем столе.
@@ -100,6 +101,7 @@ SpotifyLyricsWallpaper/
 │   ├── WallpaperForm.cs               # Окно обоев на базе WebView2 + мост с JS
 │   └── SettingsForm.cs                # Окно настроек и управления пресетами
 ├── Services/
+│   ├── AmalgamaTranslationService.cs  # Построчный перевод песен на русский (amalgama-lab.com)
 │   ├── AppConfig.cs                   # Модель, сохранение настроек и автозагрузка
 │   ├── AudioCaptureService.cs         # Захват системного звука (WASAPI Loopback / FFT)
 │   ├── DesktopClickForwarder.cs       # Проброс кликов с рабочего стола в обои

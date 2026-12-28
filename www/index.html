@@ -256,6 +256,20 @@
     transform: scale(.88); transition: opacity .4s ease, transform .4s ease, background-color .4s ease;
   }
   .line.active { opacity: 1; transform: scale(1); color: var(--active-lyric-fg, var(--lyric-fg, var(--fg))); text-shadow: var(--ashadow, var(--tshadow)); }
+  .line .ltxt { display: block; }
+  .line .tr {
+    display: block;
+    font-size: calc(var(--fontsize) * .42);
+    font-weight: 500;
+    line-height: 1.3;
+    margin-top: .26em;
+    color: rgba(180, 184, 194, .78);
+    text-shadow: 0 1px 6px rgba(0,0,0,.55);
+    letter-spacing: .01em;
+    transition: opacity .35s ease, color .35s ease;
+  }
+  .line.active .tr { color: rgba(202, 206, 216, .88); }
+  :root.lm-typed .line.future .tr { opacity: 0; }
   /* плашка / подсветка текущей строки */
   :root.ap-plate .line.active { background-color: rgba(var(--plate-rgb), var(--plate-a)); }
   :root.ap-glass .line.active { background-color: rgba(var(--plate-rgb), calc(var(--plate-a) * .6)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
@@ -318,7 +332,7 @@
   :root.lm-karaoke .c { display: inline-block; opacity: .4; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
   :root.lm-karaoke .c.on { opacity: 1; }
   :root.lm-karaoke:not(.lm-jump):not(.lm-flat) .c.on { transform: translateY(var(--kup, -.072em)); }   /* «Подсветка букв»: спетые буквы остаются приподнятыми */
-  /* «Прыгающие» (стиль Apple Music): слова/буквы, которые уже играют, плавно поднимаются и остаются чуть выше несыгранных */
+  /* «Прыгающие»: слова/буквы, которые уже играют, плавно поднимаются и остаются чуть выше несыгранных */
   :root.lm-jump .w { transition: transform .48s cubic-bezier(.22, 1, .36, 1); }
   :root.lm-jump .c {
     opacity: .36;
@@ -418,7 +432,7 @@
 
   var dev = { shrink: true, cover: 'strict' }, coverMode = '';
   var theme = { dark: false };
-  var lyricMode = 'classic', typeFill = 0.8, cursorOn = true, progStyle = 'none', progRgb = '255,255,255';
+  var lyricMode = 'classic', typeFill = 0.8, cursorOn = true, progStyle = 'none', progRgb = '255,255,255', ruTransEnabled = true;
   var idle = { path: '', url: '', token: 0, shown: false, showCover: true, showText: true };
 
   // Когда ничего не играет: своя обложка, пустой прямоугольник и надпись «Ничего не играет» можно включать и выключать
@@ -464,7 +478,7 @@
               tMode: 'auto', tCustom: '255,255,255', kMode: 'auto', kCustom: '255,255,255',
               mMode: 'auto', mCustom: '255,255,255', gMode: 'auto', gCustom: '255,255,255' };
 
-  // цвет из настройки Wallpaper Engine ("0.5 0.2 1") -> "128,51,255"
+  // цвет из настройки ("0.5 0.2 1") -> "128,51,255"
   function wcolor(v) { return String(v).split(' ').map(function (x) { return Math.round(parseFloat(x) * 255) || 0; }).join(','); }
   function rgbStr(c) { return Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]); }
   // обводка/тень строкой для text-shadow: sh — цвет обводки, gl — цвет свечения ("r,g,b")
@@ -553,6 +567,7 @@
     offset: 1, trackOffset: 0, lastPos: 0,
     fetchToken: 0, coverToken: 0, thumbAt: 0, timelineAt: 0, lastThumb: '', hdShown: false, thumbImg: null, thumbLogo: false, coverInfo: '', msgKey: '', changeAt: 0,
     hdDone: false, lyricsState: 'none',   // none | unknown | found
+    transToken: 0, transPairs: null, transUrl: '',
     meta: { title: '', artist: '' }, cand: [], lyricId: null, lyricExact: false,
     bgMode: 'waves',
     avg: [34, 34, 34], avgLum: 0.1,
@@ -562,7 +577,7 @@
     paletteLum: 0.2
   };
 
-  /* ================= Настройки Wallpaper Engine ================= */
+  /* ================= Настройки обоев ================= */
   window.wallpaperPropertyListener = {
     applyUserProperties: function (p) {
       if (p.offset)    state.offset = p.offset.value;   // секунды, можно дробные (0.35, 1.3, 5.02)
@@ -720,6 +735,15 @@
       if (p.typefill) typeFill = p.typefill.value / 100;
       if (p.typecursor !== undefined) { cursorOn = !!p.typecursor.value; state.revIdx = -99; }
       if (p.lyricmode) { lyricMode = p.lyricmode.value === 'karaoke' ? 'karaoke_flat' : p.lyricmode.value; applyLyricMode(); }
+      if (p.rutranslation !== undefined) {
+        var nextTr = !!p.rutranslation.value;
+        if (nextTr !== ruTransEnabled) {
+          ruTransEnabled = nextTr;
+          if (!ruTransEnabled) applyTranslationsToDom();
+          else if (state.transPairs) applyTranslationsToDom();
+          else if (state.title) loadTranslation();
+        }
+      }
       if (p.idlecover) { idle.path = p.idlecover.value || ''; loadIdleImage(); }
       if (p.idleshowcover !== undefined) { idle.showCover = !!p.idleshowcover.value; idleRefresh(); }
       if (p.idleshowtext !== undefined) { idle.showText = !!p.idleshowtext.value; idleRefresh(); }
@@ -784,7 +808,7 @@
     $('cdate').style.display = ds ? 'block' : 'none';
   }
 
-  /* ================= Отладка: что реально приходит от Windows/Wallpaper Engine ================= */
+  /* ================= Отладка: что реально приходит от Windows ================= */
   var dbgLines = [];
   function fmt(sec) { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
   function esc(x) { return String(x).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
@@ -975,7 +999,8 @@
       $('title').textContent = T('nothing');
       $('artist').textContent = '';
       setAlbum('');
-      state.fetchToken++; state.coverToken++;
+      state.fetchToken++; state.coverToken++; state.transToken++;
+      state.transPairs = null; state.transUrl = '';
       setMessage('');
       endChange();
       idleRefresh();
@@ -995,6 +1020,7 @@
 
     beginChange();
     state.cand = []; state.lyricId = null; state.lyricExact = false; state.hdShown = false; state.hdDone = false; state.hdFree = false;
+    state.transPairs = null; state.transUrl = ''; state.transToken++;
     loadTrackOffset();
     if (Math.abs(state.trackOffset) > 0.001) {
       dbg('⏱ Загружен сдвиг для трека: ' + (state.trackOffset >= 0 ? '+' : '') + state.trackOffset.toFixed(2) + ' с', '');
@@ -1009,7 +1035,7 @@
       state.basePos = 0; state.baseTime = performance.now(); state.duration = 0;
     }
     clearTimeout(fetchTimer);
-    fetchTimer = setTimeout(function () { loadLyrics(); loadHDCover(); }, 500);
+    fetchTimer = setTimeout(function () { loadLyrics(); loadHDCover(); loadTranslation(); }, 500);
   });
 
   window.wallpaperRegisterMediaTimelineListener(function (e) {
@@ -1304,7 +1330,7 @@
     }).catch(function () { state.hdDone = true; /* остаётся миниатюра из Windows */ });
   }
 
-  /* ================= Эквалайзеры (аудио от Wallpaper Engine: 64 полосы слева + 64 справа) ================= */
+  /* ================= Эквалайзеры (аудио от хоста: 64 полосы слева + 64 справа) ================= */
   var eq = { style: 'bars', y: .85, w: 1, h: 1, sens: 1, thick: .45, op: .85, rgb: '255,255,255', light: true,
              raw: new Float32Array(64), v: new Float32Array(64), ctx: null,
              y2: .55, cmode: 'auto', custom: '255,255,255', c1: [255, 80, 120], c2: [80, 160, 255], cc1: [255, 80, 120], cc2: [80, 160, 255] };
@@ -2534,7 +2560,7 @@ void main(){
 
   /* ================= Своя картинка в качестве фона ================= */
   var bgimg = { path: '', key: null, token: 0, fit: 'cover', blur: 0, bright: 1, sat: 1, lum: 0.15 };
-  // Wallpaper Engine может отдать путь по-разному (C:\...\pic.png, file:///..., относительный) — пробуем несколько вариантов по очереди
+  // Путь может прийти в разном формате (C:\...\pic.png, file:///..., относительный) — пробуем несколько вариантов по очереди
   function imgCandidates(v) {
     v = String(v || '').trim();
     if (!v) return [];
@@ -2556,7 +2582,7 @@ void main(){
     bgimg.key = bgimg.path;
     var cands = imgCandidates(bgimg.path), token = ++bgimg.token;
     if (!cands.length) { el.style.backgroundImage = 'none'; bgimg.lum = 0.15; dbg('🖼 Картинка фона не выбрана', 'warn'); applyTheme(); return; }
-    dbg('🖼 Картинка фона: путь от Wallpaper Engine — ' + bgimg.path, '');
+    dbg('🖼 Картинка фона: путь — ' + bgimg.path, '');
     (function next(i) {
       if (token !== bgimg.token) return;
       if (i >= cands.length) { dbg('🖼 Не удалось загрузить картинку фона (пробовал вариантов пути: ' + cands.length + ')', 'err'); return; }
@@ -2641,7 +2667,7 @@ void main(){
       })(0);
     }
 
-    // Этап 1: точный запрос /api/get с альбомом и длительностью (как в NotchturneWin)
+    // Этап 1: точный запрос /api/get с альбомом и длительностью
     if (artist) {
       var exactQ = 'track_name=' + enc(title) + '&artist_name=' + enc(artist);
       if (album) exactQ += '&album_name=' + enc(album);
@@ -2734,26 +2760,188 @@ void main(){
     state.lineEls = lines.map(function (l) {
       var d = document.createElement('div');
       d.className = 'line';
-      if (lyricMode === 'classic') d.textContent = l.text || '♪'; else buildChars(d, l.text || '♪');
+      var ltxt = document.createElement('div');
+      ltxt.className = 'ltxt';
+      if (lyricMode === 'classic') ltxt.textContent = l.text || '♪';
+      else buildChars(d, ltxt, l.text || '♪');
+      d.appendChild(ltxt);
       trackEl.appendChild(d);
       return d;
+    });
+    applyTranslationsToDom();
+  }
+
+  /* ================= Перевод песни на русский (amalgama-lab.com) ================= */
+  function isLyricsMostlyCyrillic(lines) {
+    var cyr = 0, lat = 0, i, s, j, ch;
+    for (i = 0; i < lines.length; i++) {
+      s = lines[i].text || '';
+      for (j = 0; j < s.length; j++) {
+        ch = s.charCodeAt(j);
+        if (ch >= 0x0400 && ch <= 0x04FF) cyr++;
+        else if ((ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122)) lat++;
+      }
+    }
+    return cyr > 10 && cyr >= lat * 0.5;
+  }
+
+  function normTrLine(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[\(\[]\s*(?:x\s*\d+|\d+\s*x|repeat|chorus|verse|bridge|intro|outro)[^\)\]]*[\)\]]/gi, ' ')
+      .replace(/\b(?:x\s*\d+|\d+\s*x)\b/gi, ' ')
+      .replace(/['’`]/g, '')
+      .replace(/[^a-z0-9а-яё\s]/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function trSimilarity(a, b) {
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var ta = a.split(' '), tb = b.split(' ');
+    var mapB = {}, i, inter = 0;
+    for (i = 0; i < tb.length; i++) mapB[tb[i]] = (mapB[tb[i]] || 0) + 1;
+    for (i = 0; i < ta.length; i++) {
+      if (mapB[ta[i]] > 0) { inter++; mapB[ta[i]]--; }
+    }
+    var dice = (2 * inter) / (ta.length + tb.length);
+    if (dice >= 0.65) return dice;
+    // Подстрока (если одна строка разбита или объединена)
+    var shorter = a.length <= b.length ? a : b;
+    var longer = a.length > b.length ? a : b;
+    if (shorter.length >= 8 && longer.indexOf(shorter) >= 0) {
+      return Math.max(dice, 0.7 + 0.25 * (shorter.length / longer.length));
+    }
+    return dice;
+  }
+
+  function alignTranslations(lines, pairs) {
+    var out = new Array(lines.length);
+    if (!lines.length || !pairs || !pairs.length) return out;
+    if (isLyricsMostlyCyrillic(lines)) return out;
+
+    var pNorm = [], exactMap = {}, j;
+    for (j = 0; j < pairs.length; j++) {
+      var pn = normTrLine(pairs[j].o);
+      pNorm.push(pn);
+      if (pn) {
+        if (!exactMap[pn]) exactMap[pn] = [];
+        exactMap[pn].push(j);
+      }
+    }
+
+    var cursor = 0, i;
+    for (i = 0; i < lines.length; i++) {
+      var ln = normTrLine(lines[i].text);
+      if (!ln) continue;
+
+      var bestIdx = -1, bestScore = 0;
+
+      // 1. Точное совпадение: предпочитаем ближайшее вперёд от cursor
+      var ex = exactMap[ln];
+      if (ex && ex.length) {
+        var bestDist = 1e9;
+        for (j = 0; j < ex.length; j++) {
+          var idx = ex[j];
+          var dist = idx >= cursor ? (idx - cursor) : ((cursor - idx) + 12);
+          if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+        }
+        bestScore = 1;
+      }
+
+      // 2. Нечёткое совпадение в локальном окне вокруг cursor
+      if (bestIdx < 0) {
+        var lo = Math.max(0, cursor - 2), hi = Math.min(pairs.length - 1, cursor + 10);
+        for (j = lo; j <= hi; j++) {
+          var sc = trSimilarity(ln, pNorm[j]);
+          if (sc > bestScore) { bestScore = sc; bestIdx = j; }
+        }
+        if (bestScore < 0.68) bestIdx = -1;
+      }
+
+      // 3. Глобальный нечёткий поиск для повторяющихся припевов с мелкими отличиями
+      if (bestIdx < 0) {
+        bestScore = 0;
+        for (j = 0; j < pairs.length; j++) {
+          var gsc = trSimilarity(ln, pNorm[j]);
+          if (gsc > bestScore) { bestScore = gsc; bestIdx = j; }
+        }
+        if (bestScore < 0.80) bestIdx = -1;
+      }
+
+      if (bestIdx >= 0) {
+        out[i] = pairs[bestIdx].t;
+        if (bestIdx >= cursor - 2 && bestIdx <= cursor + 12) cursor = bestIdx + 1;
+      }
+    }
+    return out;
+  }
+
+  function applyTranslationsToDom() {
+    if (!state.lineEls.length) return;
+    var show = ruTransEnabled && state.transPairs && state.transPairs.length > 0;
+    var aligned = show ? alignTranslations(state.lyrics, state.transPairs) : null;
+    var matchedCount = 0;
+    for (var i = 0; i < state.lineEls.length; i++) {
+      var d = state.lineEls[i];
+      var trEl = d._tr || null;
+      var text = aligned && aligned[i] ? aligned[i] : '';
+      if (text) {
+        matchedCount++;
+        if (!trEl) {
+          trEl = document.createElement('div');
+          trEl.className = 'tr';
+          d.appendChild(trEl);
+          d._tr = trEl;
+        }
+        if (trEl.textContent !== text) trEl.textContent = text;
+      } else if (trEl) {
+        trEl.remove();
+        d._tr = null;
+      }
+    }
+    if (show && matchedCount > 0) {
+      dbg('🌐 Перевод применён: ' + matchedCount + ' из ' + state.lyrics.length + ' строк', 'ok');
+    }
+    state.activeIdx = -2;
+  }
+
+  function loadTranslation() {
+    if (!ruTransEnabled || typeof window.slwFetchTranslation !== 'function') return;
+    var m = state.meta;
+    if (!m.title || !m.artist) return;
+    var token = ++state.transToken;
+    var artist = m.artist, title = m.title;
+    window.slwFetchTranslation(artist, title, function (res) {
+      if (token !== state.transToken) return;
+      if (res && res.found && Array.isArray(res.pairs) && res.pairs.length) {
+        state.transPairs = res.pairs;
+        state.transUrl = res.url || '';
+        dbg('🌐 Перевод найден (amalgama-lab): ' + res.pairs.length + ' строк', 'ok');
+        if (state.lyricsState === 'found') applyTranslationsToDom();
+      } else {
+        state.transPairs = [];
+        state.transUrl = '';
+        dbg('🌐 Перевод на русский не найден', 'warn');
+      }
     });
   }
 
   /* ================= Побуквенный показ текста: «Печать» (с курсором) и «Буквы плавно» ================= */
   // строка собирается из слов и букв: слова не разваливаются при переносе, а раскладка не прыгает, пока буквы ещё не показаны
-  function buildChars(d, txt) {
+  function buildChars(d, container, txt) {
     d._ch = []; d._shown = 0; d._cur = null;
     txt.split(/(\s+)/).forEach(function (w) {
       if (!w) return;
-      if (/^\s+$/.test(w)) { d.appendChild(document.createTextNode(' ')); return; }
+      if (/^\s+$/.test(w)) { container.appendChild(document.createTextNode(' ')); return; }
       var ws = document.createElement('span');
       ws.className = 'w' + (w.length > 18 ? ' long' : '');        // длинные куски без пробелов (например, китайский) могут переноситься
       Array.from(w).forEach(function (ch) {
         var s = document.createElement('span'); s.className = 'c'; s.textContent = ch;
         ws.appendChild(s); d._ch.push(s);
       });
-      d.appendChild(ws);
+      container.appendChild(ws);
     });
   }
   function setReveal(i, count) {
@@ -2765,7 +2953,7 @@ void main(){
     else for (k = c; k < cur; k++) ch[k].classList.remove('on');
     d._shown = c;
   }
-  // «играющее сейчас» слово (стиль Apple Music): активное слово слегка приподнимается с мягким свечением,
+  // «играющее сейчас» слово: активное слово слегка приподнимается с мягким свечением,
   // а уже спетые слова/буквы остаются приподнятыми выше несыгранных
   function setNow(i, count) {
     var d = state.lineEls[i]; if (!d || !d._ch) return;
@@ -2823,7 +3011,7 @@ void main(){
     if (state.lyricsState === 'found' && state.lyrics.length) setLyrics(state.lyrics);   // пересобираем строки под новый режим
   }
 
-  /* ================= Новые фоны: размытая обложка, градиент как в Apple Music, снегопад ================= */
+  /* ================= Новые фоны: размытая обложка, градиентная сетка, снегопад ================= */
   var blur = { px: 70, bright: 0.7, src: null, tm: 0 };
   function applyBlurBg() { $('blurbg').style.filter = 'blur(' + blur.px + 'px) brightness(' + blur.bright + ') saturate(1.3)'; }
   function updateBlurBg() {                          // обложка увеличена и размыта; при смене трека плавно гаснет и появляется новая
@@ -3090,7 +3278,7 @@ void main(){
         if (typeof window.slwMediaControl === 'function') window.slwMediaControl(map[id]);
       });
     });
-    // если нет нативного моста (например, обычный браузер/WE), скрываем кнопки управления
+    // если нет нативного моста (например, обычный браузер), скрываем кнопки управления
     if (typeof window.slwMediaControl !== 'function') $('mctrl').classList.add('hidden');
     // клик по прогресс-бару — перемотка трека (в окне и на рабочем столе)
     function handleSeekRatio(ratio) {

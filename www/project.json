@@ -454,6 +454,13 @@
 				"type": "slider",
 				"value": 60
 			},
+			"rutranslation": {
+				"index": 47,
+				"order": 147,
+				"text": "ui_slw_ru_trans",
+				"type": "bool",
+				"value": true
+			},
 			"eq_bars_cmode": {
 				"condition": "eqstyle.value == 'bars'",
 				"index": 108,
@@ -2771,7 +2778,8 @@
 				"ui_slw_layout_cinema": "Кино / TV (текст по центру)",
 				"ui_slw_wpal": "Палитра волн",
 				"ui_slw_wpal_v1": "Вариант 1 (классический)",
-				"ui_slw_wpal_v2": "Вариант 2 (OKLab)"
+				"ui_slw_wpal_v2": "Вариант 2 (OKLab)",
+				"ui_slw_ru_trans": "Перевод текста на русский (Amalgama)"
 			},
 			"en-us": {
 				"ui_browse_properties_scheme_color": "Scheme color",
@@ -3006,7 +3014,8 @@
 				"ui_slw_layout_cinema": "Cinema / TV (centered)",
 				"ui_slw_wpal": "Wave palette",
 				"ui_slw_wpal_v1": "Option 1 (classic)",
-				"ui_slw_wpal_v2": "Option 2 (OKLab)"
+				"ui_slw_wpal_v2": "Option 2 (OKLab)",
+				"ui_slw_ru_trans": "Russian lyrics translation (Amalgama)"
 			},
 			"zh-chs": {
 				"ui_browse_properties_scheme_color": "主题颜色",
@@ -3241,7 +3250,8 @@
 				"ui_slw_layout_cinema": "影院 / TV（歌词居中）",
 				"ui_slw_wpal": "波浪配色方案",
 				"ui_slw_wpal_v1": "方案 1（经典）",
-				"ui_slw_wpal_v2": "方案 2（OKLab）"
+				"ui_slw_wpal_v2": "方案 2（OKLab）",
+				"ui_slw_ru_trans": "俄语歌词翻译 (Amalgama)"
 			},
 			"ja-jp": {
 				"ui_browse_properties_scheme_color": "スキームカラー",
@@ -3476,7 +3486,8 @@
 				"ui_slw_layout_cinema": "シネマ / TV（中央歌詞）",
 				"ui_slw_wpal": "ウェーブパレット",
 				"ui_slw_wpal_v1": "案 1（クラシック）",
-				"ui_slw_wpal_v2": "案 2（OKLab）"
+				"ui_slw_wpal_v2": "案 2（OKLab）",
+				"ui_slw_ru_trans": "ロシア語歌詞翻訳 (Amalgama)"
 			},
 			"ko-kr": {
 				"ui_browse_properties_scheme_color": "테마 색상",
@@ -3711,14 +3722,15 @@
 				"ui_slw_layout_cinema": "시네마 / TV (가사 중앙)",
 				"ui_slw_wpal": "웨이브 팔레트",
 				"ui_slw_wpal_v1": "옵션 1 (클래식)",
-				"ui_slw_wpal_v2": "옵션 2 (OKLab)"
+				"ui_slw_wpal_v2": "옵션 2 (OKLab)",
+				"ui_slw_ru_trans": "러시아어 가사 번역 (Amalgama)"
 			}
 		}
 	},
 	"tags": [
 		"Unspecified"
 	],
-	"title": "Lyricwave — Live Lyrics & Music Visualizer",
+	"title": "SpotifyLyricsWallpaper",
 	"type": "web",
 	"version": 0,
 	"visibility": "private"

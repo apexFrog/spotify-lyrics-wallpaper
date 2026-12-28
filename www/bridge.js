@@ -1,4 +1,4 @@
-// Compatibility bridge between native C# WebView2 host and Wallpaper Engine web API
+// Compatibility bridge between native C# WebView2 host and web renderer API
 (function () {
   if (window.__slwBridgeInstalled) return;
   window.__slwBridgeInstalled = true;
@@ -50,6 +50,24 @@
     }
   };
 
+  // Request Russian translation from native Amalgama-lab service
+  var transSeq = 0;
+  var transCallbacks = {};
+  window.slwFetchTranslation = function (artist, title, cb) {
+    if (!(window.chrome && window.chrome.webview)) {
+      if (typeof cb === 'function') cb({ found: false, url: '', pairs: [] });
+      return;
+    }
+    var tok = ++transSeq;
+    transCallbacks[tok] = cb;
+    window.chrome.webview.postMessage({
+      type: 'fetchTranslation',
+      token: tok,
+      artist: String(artist || ''),
+      title: String(title || '')
+    });
+  };
+
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', function (ev) {
       var msg = ev.data;
@@ -94,6 +112,14 @@
 
         case 'paused':
           document.documentElement.classList.toggle('slw-paused', !!msg.value);
+          break;
+
+        case 'translationResult':
+          var tcb = transCallbacks[msg.token];
+          if (tcb) {
+            delete transCallbacks[msg.token];
+            try { tcb({ found: !!msg.found, url: msg.url || '', pairs: msg.pairs || [] }); } catch (e) {}
+          }
           break;
 
         case 'desktopClick':
