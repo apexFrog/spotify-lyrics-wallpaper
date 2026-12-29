@@ -461,6 +461,40 @@
 				"type": "bool",
 				"value": true
 			},
+			"transmode": {
+				"condition": "rutranslation.value",
+				"index": 48,
+				"options": [
+					{
+						"label": "ui_slw_tr_same",
+						"value": "same"
+					},
+					{
+						"label": "ui_slw_128",
+						"value": "karaoke_flat"
+					},
+					{
+						"label": "ui_slw_123",
+						"value": "classic"
+					},
+					{
+						"label": "ui_slw_124",
+						"value": "typing"
+					},
+					{
+						"label": "ui_slw_125",
+						"value": "letters"
+					},
+					{
+						"label": "ui_slw_127",
+						"value": "jump"
+					}
+				],
+				"order": 148,
+				"text": "ui_slw_tr_mode",
+				"type": "combo",
+				"value": "same"
+			},
 			"eq_bars_cmode": {
 				"condition": "eqstyle.value == 'bars'",
 				"index": 108,
@@ -2779,7 +2813,9 @@
 				"ui_slw_wpal": "Палитра волн",
 				"ui_slw_wpal_v1": "Вариант 1 (классический)",
 				"ui_slw_wpal_v2": "Вариант 2 (OKLab)",
-				"ui_slw_ru_trans": "Перевод текста на русский (Amalgama)"
+				"ui_slw_ru_trans": "Перевод текста на русский (Amalgama)",
+				"ui_slw_tr_mode": "Эффект появления перевода",
+				"ui_slw_tr_same": "Как у основного текста"
 			},
 			"en-us": {
 				"ui_browse_properties_scheme_color": "Scheme color",
@@ -2909,7 +2945,7 @@
 				"ui_slw_124": "Typewriter",
 				"ui_slw_125": "Smooth letters",
 				"ui_slw_126": "Letter highlight",
-				"ui_slw_127": "Bouncing (Apple Music)",
+				"ui_slw_127": "Bouncing",
 				"ui_slw_128": "Karaoke",
 				"ui_slw_129": "Sung letters lift (%)",
 				"ui_slw_130": "Saturation (%)",
@@ -3015,7 +3051,9 @@
 				"ui_slw_wpal": "Wave palette",
 				"ui_slw_wpal_v1": "Option 1 (classic)",
 				"ui_slw_wpal_v2": "Option 2 (OKLab)",
-				"ui_slw_ru_trans": "Russian lyrics translation (Amalgama)"
+				"ui_slw_ru_trans": "Russian lyrics translation (Amalgama)",
+				"ui_slw_tr_mode": "Translation animation",
+				"ui_slw_tr_same": "Same as lyrics"
 			},
 			"zh-chs": {
 				"ui_browse_properties_scheme_color": "主题颜色",
@@ -3145,7 +3183,7 @@
 				"ui_slw_124": "打字机",
 				"ui_slw_125": "逐字渐显",
 				"ui_slw_126": "逐字高亮",
-				"ui_slw_127": "跳动（Apple Music 风格）",
+				"ui_slw_127": "跳动",
 				"ui_slw_128": "卡拉OK",
 				"ui_slw_129": "已唱文字抬升 (%)",
 				"ui_slw_130": "饱和度 (%)",
@@ -3251,7 +3289,9 @@
 				"ui_slw_wpal": "波浪配色方案",
 				"ui_slw_wpal_v1": "方案 1（经典）",
 				"ui_slw_wpal_v2": "方案 2（OKLab）",
-				"ui_slw_ru_trans": "俄语歌词翻译 (Amalgama)"
+				"ui_slw_ru_trans": "俄语歌词翻译 (Amalgama)",
+				"ui_slw_tr_mode": "翻译出现动画",
+				"ui_slw_tr_same": "与主歌词相同"
 			},
 			"ja-jp": {
 				"ui_browse_properties_scheme_color": "スキームカラー",
@@ -3381,7 +3421,7 @@
 				"ui_slw_124": "タイプライター",
 				"ui_slw_125": "滑らかな文字表示",
 				"ui_slw_126": "文字ハイライト",
-				"ui_slw_127": "バウンス（Apple Music風）",
+				"ui_slw_127": "バウンス",
 				"ui_slw_128": "カラオケ",
 				"ui_slw_129": "歌唱済み文字の上昇 (%)",
 				"ui_slw_130": "彩度 (%)",
@@ -3487,7 +3527,9 @@
 				"ui_slw_wpal": "ウェーブパレット",
 				"ui_slw_wpal_v1": "案 1（クラシック）",
 				"ui_slw_wpal_v2": "案 2（OKLab）",
-				"ui_slw_ru_trans": "ロシア語歌詞翻訳 (Amalgama)"
+				"ui_slw_ru_trans": "ロシア語歌詞翻訳 (Amalgama)",
+				"ui_slw_tr_mode": "翻訳のアニメーション",
+				"ui_slw_tr_same": "歌詞と同じ"
 			},
 			"ko-kr": {
 				"ui_browse_properties_scheme_color": "테마 색상",
@@ -3617,7 +3659,7 @@
 				"ui_slw_124": "타자기",
 				"ui_slw_125": "부드러운 글자",
 				"ui_slw_126": "글자 강조",
-				"ui_slw_127": "점프 (Apple Music 스타일)",
+				"ui_slw_127": "점프",
 				"ui_slw_128": "노래방",
 				"ui_slw_129": "부른 글자 상승 (%)",
 				"ui_slw_130": "채도 (%)",
@@ -3723,7 +3765,9 @@
 				"ui_slw_wpal": "웨이브 팔레트",
 				"ui_slw_wpal_v1": "옵션 1 (클래식)",
 				"ui_slw_wpal_v2": "옵션 2 (OKLab)",
-				"ui_slw_ru_trans": "러시아어 가사 번역 (Amalgama)"
+				"ui_slw_ru_trans": "러시아어 가사 번역 (Amalgama)",
+				"ui_slw_tr_mode": "번역 표시 애니메이션",
+				"ui_slw_tr_same": "가사와 동일"
 			}
 		}
 	},

@@ -315,62 +315,106 @@
   .line.past { opacity: .18; }
   /* режимы «Печать» и «Буквы плавно»: строки собираются из букв, будущие строки не видны, пока их не «напишут» */
   :root.lm-typed .line.future { opacity: 0; }
-  :root.lm-typed .w { display: inline-block; white-space: nowrap; }
-  :root.lm-typed .w.long { white-space: normal; }
-  :root.lm-typed .c { opacity: 0; }
-  :root.lm-typed .c.on { opacity: 1; }
-  :root.lm-letters .c { display: inline-block; transform: translateY(.35em) scale(.85); filter: blur(5px);
-                        transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1), filter .35s ease; }
-  :root.lm-letters .c.on { transform: none; filter: none; }
+  :root.lm-typed .ltxt .w { display: inline-block; white-space: nowrap; }
+  :root.lm-typed .ltxt .w.long { white-space: normal; }
+  :root.lm-typed .ltxt .c { opacity: 0; }
+  :root.lm-typed .ltxt .c.on { opacity: 1; }
+  :root.lm-letters .ltxt .c { display: inline-block; transform: translateY(.35em) scale(.85); filter: blur(5px);
+                              transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1), filter .35s ease; }
+  :root.lm-letters .ltxt .c.on { transform: none; filter: none; }
   /* режим «Подсветка букв»: виден весь текст, спетые буквы загораются, текущая строка чуть приподнимается */
   :root.lm-karaoke .line { opacity: .38; filter: blur(var(--lblur, 0px));
                            transition: opacity .4s ease, transform .4s ease, filter .4s ease, background-color .4s ease; }
   :root.lm-karaoke .line.past { opacity: .38; }
   :root.lm-karaoke .line.active { opacity: 1; transform: translateY(-.15em) scale(1.05); filter: none; }
-  :root.lm-karaoke .w { display: inline-block; white-space: nowrap; }
-  :root.lm-karaoke .w.long { white-space: normal; }
-  :root.lm-karaoke .c { display: inline-block; opacity: .4; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
-  :root.lm-karaoke .c.on { opacity: 1; }
-  :root.lm-karaoke:not(.lm-jump):not(.lm-flat) .c.on { transform: translateY(var(--kup, -.072em)); }   /* «Подсветка букв»: спетые буквы остаются приподнятыми */
+  :root.lm-karaoke .ltxt .w { display: inline-block; white-space: nowrap; }
+  :root.lm-karaoke .ltxt .w.long { white-space: normal; }
+  :root.lm-karaoke .ltxt .c { display: inline-block; opacity: .4; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+  :root.lm-karaoke .ltxt .c.on { opacity: 1; }
+  :root.lm-karaoke:not(.lm-jump):not(.lm-flat) .ltxt .c.on { transform: translateY(var(--kup, -.072em)); }   /* «Подсветка букв»: спетые буквы остаются приподнятыми */
   /* «Прыгающие»: слова/буквы, которые уже играют, плавно поднимаются и остаются чуть выше несыгранных */
-  :root.lm-jump .w { transition: transform .48s cubic-bezier(.22, 1, .36, 1); }
-  :root.lm-jump .c {
+  :root.lm-jump .ltxt .w { transition: transform .48s cubic-bezier(.22, 1, .36, 1); }
+  :root.lm-jump .ltxt .c {
     opacity: .36;
     transform: translateY(0);
     transition: opacity .32s ease, transform .48s cubic-bezier(.22, 1, .36, 1), filter .32s ease, color .28s ease;
   }
-  :root.lm-jump .c.on {
+  :root.lm-jump .ltxt .c.on {
     opacity: 1;
     transform: translateY(var(--klift, -.11em));
   }
-  :root.lm-jump .c.now {
+  :root.lm-jump .ltxt .c.now {
     opacity: 1;
     transform: translateY(calc(var(--klift, -.11em) * 1.18));
     filter: drop-shadow(0 0 .18em rgba(var(--now-glow-rgb, 255,255,255), .45));
   }
   /* «Караоке» (без прыжка): побуквенная подсветка как в караоке, без подпрыгивания */
   :root.lm-flat .line.active { opacity: 1; transform: scale(1.03); filter: none; }
-  :root.lm-flat .c {
+  :root.lm-flat .ltxt .c {
     opacity: .32;
     transform: none;
     transition: opacity .24s ease, filter .24s ease, color .24s ease;
   }
-  :root.lm-flat .c.on {
+  :root.lm-flat .ltxt .c.on {
     opacity: 1;
     transform: none;
   }
-  :root.lm-flat .c.now {
+  :root.lm-flat .ltxt .c.now {
     opacity: 1;
     transform: none;
     filter: drop-shadow(0 0 .16em rgba(var(--now-glow-rgb, 255,255,255), .45));
   }
-  :root.sc-sung .line.active .c.on, :root.sc-sung .line.active .c.now { color: var(--sung-fg); }
-  :root.sc-now  .line.active .c.now { color: var(--sung-fg); }
+  :root.sc-sung .line.active .ltxt .c.on, :root.sc-sung .line.active .ltxt .c.now { color: var(--sung-fg); }
+  :root.sc-now  .line.active .ltxt .c.now { color: var(--sung-fg); }
   :root.slw-paused *, :root.slw-paused *::before, :root.slw-paused *::after { animation-play-state: paused !important; }
   @keyframes cursorblink { 50% { opacity: 0; } }
   /* курсор стоит на базовой линии букв (чуть заходит под неё, как обычный текстовый курсор) и не сдвигает текст: ширина + отступы = 0 */
-  :root.lm-typing .c.last::after { content: ''; display: inline-block; width: .07em; height: .9em; margin: 0 -.11em 0 .04em; vertical-align: -.1em;
-                                   background: currentColor; animation: cursorblink 1s steps(1) infinite; }
+  :root.lm-typing .ltxt .c.last::after,
+  :root.tm-typing .tr .c.last::after { content: ''; display: inline-block; width: .07em; height: .9em; margin: 0 -.11em 0 .04em; vertical-align: -.1em;
+                                       background: currentColor; animation: cursorblink 1s steps(1) infinite; }
+
+  /* эффекты появления перевода (.tr) — независимые от основного текста */
+  :root.tm-typed .line.future .tr { opacity: 0; }
+  :root.tm-typed .tr .w, :root.tm-karaoke .tr .w { display: inline-block; white-space: nowrap; }
+  :root.tm-typed .tr .w.long, :root.tm-karaoke .tr .w.long { white-space: normal; }
+  :root.tm-typed .tr .c { opacity: 0; }
+  :root.tm-typed .tr .c.on { opacity: 1; }
+  :root.tm-letters .tr .c {
+    display: inline-block;
+    transform: translateY(.35em) scale(.85);
+    filter: blur(4px);
+    transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1), filter .35s ease;
+  }
+  :root.tm-letters .tr .c.on { transform: none; filter: none; }
+  :root.tm-karaoke .tr .c {
+    display: inline-block;
+    opacity: .34;
+    transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1), filter .25s ease, color .25s ease;
+  }
+  :root.tm-karaoke .tr .c.on { opacity: 1; color: rgba(215, 219, 228, .92); }
+  :root.tm-jump .tr .w { transition: transform .48s cubic-bezier(.22, 1, .36, 1); }
+  :root.tm-jump .tr .c {
+    opacity: .34;
+    transform: translateY(0);
+    transition: opacity .32s ease, transform .48s cubic-bezier(.22, 1, .36, 1), filter .32s ease, color .28s ease;
+  }
+  :root.tm-jump .tr .c.on { opacity: 1; transform: translateY(var(--klift, -.11em)); color: rgba(215, 219, 228, .92); }
+  :root.tm-jump .tr .c.now {
+    opacity: 1;
+    transform: translateY(calc(var(--klift, -.11em) * 1.18));
+    filter: drop-shadow(0 0 .16em rgba(220, 224, 235, .42));
+  }
+  :root.tm-flat .tr .c {
+    opacity: .32;
+    transform: none;
+    transition: opacity .24s ease, filter .24s ease, color .24s ease;
+  }
+  :root.tm-flat .tr .c.on { opacity: 1; transform: none; color: rgba(215, 219, 228, .92); }
+  :root.tm-flat .tr .c.now {
+    opacity: 1;
+    transform: none;
+    filter: drop-shadow(0 0 .14em rgba(220, 224, 235, .38));
+  }
   .msg { font-size: calc(var(--fontsize) * .7); opacity: .6; font-weight: 600; padding-top: 45vh; }
   #dbg { position: fixed; right: 12px; bottom: 60px; z-index: 9; display: none; width: 36vw; max-width: 640px; padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.78); color: #ddd; font: 12px/1.45 "Segoe UI", Arial, sans-serif; text-shadow: none; pointer-events: none; }
   #dbg h4 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8aa; margin: 0 0 4px; font-weight: 600; }
@@ -432,7 +476,7 @@
 
   var dev = { shrink: true, cover: 'strict' }, coverMode = '';
   var theme = { dark: false };
-  var lyricMode = 'classic', typeFill = 0.8, cursorOn = true, progStyle = 'none', progRgb = '255,255,255', ruTransEnabled = true;
+  var lyricMode = 'classic', transMode = 'same', typeFill = 0.8, cursorOn = true, progStyle = 'none', progRgb = '255,255,255', ruTransEnabled = true;
   var idle = { path: '', url: '', token: 0, shown: false, showCover: true, showText: true };
 
   // Когда ничего не играет: своя обложка, пустой прямоугольник и надпись «Ничего не играет» можно включать и выключать
@@ -735,6 +779,7 @@
       if (p.typefill) typeFill = p.typefill.value / 100;
       if (p.typecursor !== undefined) { cursorOn = !!p.typecursor.value; state.revIdx = -99; }
       if (p.lyricmode) { lyricMode = p.lyricmode.value === 'karaoke' ? 'karaoke_flat' : p.lyricmode.value; applyLyricMode(); }
+      if (p.transmode) { transMode = p.transmode.value === 'karaoke' ? 'karaoke_flat' : p.transmode.value; applyTransMode(); }
       if (p.rutranslation !== undefined) {
         var nextTr = !!p.rutranslation.value;
         if (nextTr !== ruTransEnabled) {
@@ -2878,10 +2923,30 @@ void main(){
     return out;
   }
 
+  function effectiveTransMode() {
+    return transMode === 'same' ? lyricMode : transMode;
+  }
+
+  function applyTransMode() {
+    var tm = effectiveTransMode();
+    var cl = document.documentElement.classList;
+    ['tm-typing', 'tm-letters', 'tm-typed', 'tm-karaoke', 'tm-jump', 'tm-flat'].forEach(function (n) { cl.remove(n); });
+    if (tm === 'karaoke' || tm === 'jump' || tm === 'karaoke_flat') {
+      cl.add('tm-karaoke');
+      if (tm === 'jump') cl.add('tm-jump');
+      if (tm === 'karaoke_flat') cl.add('tm-flat');
+    } else if (tm !== 'classic') {
+      cl.add('tm-typed');
+      cl.add('tm-' + tm);
+    }
+    if (state.lyricsState === 'found' && state.lyrics.length) applyTranslationsToDom();
+  }
+
   function applyTranslationsToDom() {
     if (!state.lineEls.length) return;
     var show = ruTransEnabled && state.transPairs && state.transPairs.length > 0;
     var aligned = show ? alignTranslations(state.lyrics, state.transPairs) : null;
+    var tm = effectiveTransMode();
     var matchedCount = 0;
     for (var i = 0; i < state.lineEls.length; i++) {
       var d = state.lineEls[i];
@@ -2895,7 +2960,17 @@ void main(){
           d.appendChild(trEl);
           d._tr = trEl;
         }
-        if (trEl.textContent !== text) trEl.textContent = text;
+        if (trEl._rawText !== text || trEl._mode !== tm) {
+          trEl._rawText = text;
+          trEl._mode = tm;
+          trEl.innerHTML = '';
+          if (tm === 'classic') {
+            trEl._ch = null; trEl._shown = 0; trEl._cur = null; trEl._nw = null; trEl._nc = 0;
+            trEl.textContent = text;
+          } else {
+            buildChars(trEl, trEl, text);
+          }
+        }
       } else if (trEl) {
         trEl.remove();
         d._tr = null;
@@ -2904,6 +2979,7 @@ void main(){
     if (show && matchedCount > 0) {
       dbg('🌐 Перевод применён: ' + matchedCount + ' из ' + state.lyrics.length + ' строк', 'ok');
     }
+    state.revIdx = -99;
     state.activeIdx = -2;
   }
 
@@ -2930,8 +3006,8 @@ void main(){
 
   /* ================= Побуквенный показ текста: «Печать» (с курсором) и «Буквы плавно» ================= */
   // строка собирается из слов и букв: слова не разваливаются при переносе, а раскладка не прыгает, пока буквы ещё не показаны
-  function buildChars(d, container, txt) {
-    d._ch = []; d._shown = 0; d._cur = null;
+  function buildChars(holder, container, txt) {
+    holder._ch = []; holder._shown = 0; holder._cur = null; holder._nw = null; holder._nc = 0;
     txt.split(/(\s+)/).forEach(function (w) {
       if (!w) return;
       if (/^\s+$/.test(w)) { container.appendChild(document.createTextNode(' ')); return; }
@@ -2939,29 +3015,29 @@ void main(){
       ws.className = 'w' + (w.length > 18 ? ' long' : '');        // длинные куски без пробелов (например, китайский) могут переноситься
       Array.from(w).forEach(function (ch) {
         var s = document.createElement('span'); s.className = 'c'; s.textContent = ch;
-        ws.appendChild(s); d._ch.push(s);
+        ws.appendChild(s); holder._ch.push(s);
       });
       container.appendChild(ws);
     });
   }
-  function setReveal(i, count) {
-    var d = state.lineEls[i], ch = d && d._ch;
+  function setRevealOn(holder, count) {
+    var ch = holder && holder._ch;
     if (!ch) return;
-    var n = ch.length, c = Math.max(0, Math.min(count, n)), cur = d._shown || 0, k;
+    var n = ch.length, c = Math.max(0, Math.min(count, n)), cur = holder._shown || 0, k;
     if (c === cur) return;
     if (c > cur) for (k = cur; k < c; k++) ch[k].classList.add('on');
     else for (k = c; k < cur; k++) ch[k].classList.remove('on');
-    d._shown = c;
+    holder._shown = c;
   }
   // «играющее сейчас» слово: активное слово слегка приподнимается с мягким свечением,
   // а уже спетые слова/буквы остаются приподнятыми выше несыгранных
-  function setNow(i, count) {
-    var d = state.lineEls[i]; if (!d || !d._ch) return;
-    var activeWord = (count > 0 && d._ch[count - 1]) ? d._ch[count - 1].parentNode : null;
-    if (d._nw === activeWord && d._nc === count) return;
+  function setNowOn(holder, count) {
+    if (!holder || !holder._ch) return;
+    var activeWord = (count > 0 && holder._ch[count - 1]) ? holder._ch[count - 1].parentNode : null;
+    if (holder._nw === activeWord && holder._nc === count) return;
     var k;
-    if (d._nw && d._nw !== activeWord) {
-      var prevCh = d._nw.children;
+    if (holder._nw && holder._nw !== activeWord) {
+      var prevCh = holder._nw.children;
       for (k = 0; k < prevCh.length; k++) prevCh[k].classList.remove('now');
     }
     if (activeWord) {
@@ -2970,34 +3046,47 @@ void main(){
         curCh[k].classList.toggle('now', curCh[k].classList.contains('on'));
       }
     }
-    d._nw = activeWord; d._nc = count;
+    holder._nw = activeWord; holder._nc = count;
   }
-  function setCursor(i, on) {
-    var d = state.lineEls[i]; if (!d || !d._ch) return;
-    var target = (on && d._shown > 0) ? d._ch[d._shown - 1] : null;
-    if (d._cur === target) return;                                // курсор переставляем только когда напечатана новая буква, иначе он не мигает
-    if (d._cur) d._cur.classList.remove('last');
-    d._cur = target;
+  function setCursorOn(holder, on) {
+    if (!holder || !holder._ch) return;
+    var target = (on && holder._shown > 0) ? holder._ch[holder._shown - 1] : null;
+    if (holder._cur === target) return;                           // курсор переставляем только когда напечатана новая буква, иначе он не мигает
+    if (holder._cur) holder._cur.classList.remove('last');
+    holder._cur = target;
     if (target) target.classList.add('last');
   }
+  function updateHolderReveal(holder, mode, pos, t0, dur) {
+    if (!holder || !holder._ch || mode === 'classic') return;
+    var n = holder._ch.length;
+    var isKar = (mode === 'karaoke' || mode === 'jump' || mode === 'karaoke_flat');
+    var win = isKar ? dur : Math.min(dur, n * 0.16);
+    var p = win > 0 ? (pos - t0) / win : 1;
+    var cnt = p >= 1 ? n : Math.floor(Math.max(0, p) * n) + 1;
+    setRevealOn(holder, cnt);
+    setCursorOn(holder, mode === 'typing' && cursorOn);
+    if (mode === 'jump' || mode === 'karaoke_flat') setNowOn(holder, p >= 1 ? 0 : cnt);
+  }
   function updateReveal(pos, idx) {
-    if (lyricMode === 'classic' || !state.lineEls.length || !state.lineEls[0]._ch) return;
-    var L = state.lyrics, i;
+    var tm = effectiveTransMode();
+    if ((lyricMode === 'classic' && tm === 'classic') || !state.lineEls.length) return;
+    var L = state.lyrics, i, d;
     if (idx !== state.revIdx) {                                   // сменилась строка или была перемотка: прошлые строки показаны целиком, будущие скрыты
       state.revIdx = idx;
       for (i = 0; i < state.lineEls.length; i++) {
         if (i === idx) continue;
-        setReveal(i, i < idx ? 1e9 : 0); setCursor(i, false); setNow(i, 0);
+        d = state.lineEls[i];
+        var pastCnt = i < idx ? 1e9 : 0;
+        if (d._ch) { setRevealOn(d, pastCnt); setCursorOn(d, false); setNowOn(d, 0); }
+        if (d._tr && d._tr._ch) { setRevealOn(d._tr, pastCnt); setCursorOn(d._tr, false); setNowOn(d._tr, 0); }
       }
     }
     if (idx < 0) return;
-    var d = state.lineEls[idx], n = d._ch.length, t0 = L[idx].t, nxt = L[idx + 1] ? L[idx + 1].t : t0 + 5;
-    // строка «допечатывается» за долю своей длительности, но не медленнее ~6 букв в секунду
-    var dur = Math.max(0.3, nxt - t0) * typeFill, win = (lyricMode === 'karaoke' || lyricMode === 'jump' || lyricMode === 'karaoke_flat') ? dur : Math.min(dur, n * 0.16), p = win > 0 ? (pos - t0) / win : 1;
-    var cnt = p >= 1 ? n : Math.floor(Math.max(0, p) * n) + 1;
-    setReveal(idx, cnt);
-    setCursor(idx, lyricMode === 'typing' && cursorOn);
-    if (lyricMode === 'jump' || lyricMode === 'karaoke_flat') setNow(idx, p >= 1 ? 0 : cnt);
+    d = state.lineEls[idx];
+    var t0 = L[idx].t, nxt = L[idx + 1] ? L[idx + 1].t : t0 + 5;
+    var dur = Math.max(0.3, nxt - t0) * typeFill;
+    updateHolderReveal(d, lyricMode, pos, t0, dur);
+    if (d._tr) updateHolderReveal(d._tr, tm, pos, t0, dur);
   }
   function applyLyricMode() {
     var cl = document.documentElement.classList;
@@ -3008,6 +3097,7 @@ void main(){
       if (lyricMode === 'karaoke_flat') cl.add('lm-flat');
     }
     else if (lyricMode !== 'classic') { cl.add('lm-typed'); cl.add('lm-' + lyricMode); }
+    applyTransMode();
     if (state.lyricsState === 'found' && state.lyrics.length) setLyrics(state.lyrics);   // пересобираем строки под новый режим
   }
 

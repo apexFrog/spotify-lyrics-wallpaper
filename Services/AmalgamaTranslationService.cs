@@ -374,14 +374,24 @@ public static class AmalgamaTranslationService
 
         Add(title);
         Add(StripSubtitle(title));
+
+        // Also try part before any " - " / " – " / " — " dash suffix (e.g. "Starman - 2012 Remaster" -> "Starman")
+        var beforeDash = Regex.Replace(title, @"\s+[-–—]\s+.*$", "").Trim();
+        Add(beforeDash);
+        Add(StripSubtitle(beforeDash));
+
+        // Fallback without any trailing parentheses/brackets (e.g. "Song (Taylor's Version)")
+        var noParens = Regex.Replace(beforeDash, @"\s*[\(\[][^\)\]]*[\)\]]\s*$", "").Trim();
+        Add(noParens);
+
         return list;
     }
 
     private static string StripSubtitle(string title)
     {
         if (string.IsNullOrEmpty(title)) return "";
-        string s = Regex.Replace(title, @"\s*[\(\[][^\)\]]*(?:feat\.?|ft\.?|remaster|version|edit|live|acoustic|deluxe|bonus|official|video|audio|lyric|mono|stereo|mix|explicit|clean|single)[^\)\]]*[\)\]]", "", RegexOptions.IgnoreCase);
-        s = Regex.Replace(s, @"\s+-\s+(?:remaster|live|acoustic|radio|single|edit|version|deluxe|bonus|explicit|clean|from\s).*$", "", RegexOptions.IgnoreCase);
+        string s = Regex.Replace(title, @"\s*[\(\[][^\)\]]*(?:\b(?:19|20)\d{2}\b|feat\.?|ft\.?|remaster|version|edit|live|acoustic|deluxe|bonus|official|video|audio|lyric|mono|stereo|mix|explicit|clean|single|radio|anniversary|soundtrack|original|demo|instrumental)[^\)\]]*[\)\]]", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"\s+[-–—]\s+.*(?:\b(?:19|20)\d{2}\b|remaster|live|acoustic|radio|single|edit|version|deluxe|bonus|explicit|clean|mono|stereo|mix|anniversary|soundtrack|original|demo|instrumental|from\s).*$", "", RegexOptions.IgnoreCase);
         s = Regex.Replace(s, @"\s+(?:feat\.?|ft\.?|featuring)\s+.*$", "", RegexOptions.IgnoreCase);
         return s.Trim();
     }
