@@ -80,6 +80,15 @@ public static class DesktopWallpaperHost
     private const uint RDW_ERASE = 0x0004;
     private const uint RDW_ALLCHILDREN = 0x0080;
     private const uint RDW_UPDATENOW = 0x0100;
+    private const int SW_HIDE = 0;
+    private const int SW_SHOWNOACTIVATE = 4;
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool InvalidateRect(IntPtr hWnd, IntPtr lpRect, bool bErase);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT
@@ -144,6 +153,7 @@ public static class DesktopWallpaperHost
         SetWindowLongPtr64Val(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
 
         SetParent(hwnd, workerW);
+        ShowWindow(workerW, SW_SHOWNOACTIVATE);
 
         // WorkerW coordinate space starts at VirtualScreen.Location
         var virtualBounds = SystemInformation.VirtualScreen;
@@ -188,8 +198,45 @@ public static class DesktopWallpaperHost
     }
 
     /// <summary>
-    /// Forces Windows Explorer to redraw the native desktop wallpaper so WorkerW
-    /// does not remain as a black screen after detaching or exiting.
+    /// Finds the empty wallpaper WorkerW layer behind SHELLDLL_DefView without spawning a new one.
+    /// </summary>
+    private static (IntPtr DefViewHost, IntPtr WallpaperWorkerW) FindExistingDesktopLayers()
+    {
+        IntPtr defViewHost = IntPtr.Zero;
+        IntPtr workerW = IntPtr.Zero;
+
+        EnumWindows((topHandle, _) =>
+        {
+            IntPtr defView = FindWindowEx(topHandle, IntPtr.Zero, "SHELLDLL_DefView", null);
+            if (defView != IntPtr.Zero)
+            {
+                defViewHost = topHandle;
+                workerW = FindWindowEx(IntPtr.Zero, topHandle, "WorkerW", null);
+                return false;
+            }
+            return true;
+        }, IntPtr.Zero);
+
+        if (workerW == IntPtr.Zero)
+        {
+            IntPtr progman = FindWindow("Progman", null);
+            if (progman != IntPtr.Zero)
+            {
+                IntPtr childWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+                if (childWorker != IntPtr.Zero &&
+                    FindWindowEx(childWorker, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero)
+                {
+                    workerW = childWorker;
+                }
+            }
+        }
+
+        return (defViewHost, workerW);
+    }
+
+    /// <summary>
+    /// Hides the orphaned blank WorkerW layer and forces Windows Explorer to redraw the native
+    /// desktop wallpaper so the desktop never stays black after detaching, exiting, or abrupt kill.
     /// </summary>
     public static void RestoreDesktopWallpaper(Form? attachedForm = null)
     {
@@ -201,7 +248,17 @@ public static class DesktopWallpaperHost
                 attachedForm.Hide();
             }
 
-            // Read current Windows wallpaper path and re-apply it to dismiss the blank WorkerW layer
+            var (defViewHost, workerW) = FindExistingDesktopLayers();
+
+            // Safety check: ONLY hide WorkerW if it does NOT own SHELLDLL_DefView and has no remaining children
+            if (workerW != IntPtr.Zero &&
+                FindWindowEx(workerW, IntPtr.Zero, "SHELLDLL_DefView", null) == IntPtr.Zero &&
+                FindWindowEx(workerW, IntPtr.Zero, null, null) == IntPtr.Zero)
+            {
+                ShowWindow(workerW, SW_HIDE);
+            }
+
+            // Read current Windows wallpaper path and re-apply it so Explorer repaints cleanly
             var sb = new System.Text.StringBuilder(512);
             string? wallpaperPath = null;
             if (SystemParametersInfo(SPI_GETDESKWALLPAPER, (uint)sb.Capacity, sb, 0))
@@ -215,9 +272,121 @@ public static class DesktopWallpaperHost
 
             IntPtr progman = FindWindow("Progman", null);
             if (progman != IntPtr.Zero)
+            {
+                InvalidateRect(progman, IntPtr.Zero, true);
                 RedrawWindow(progman, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
+            if (defViewHost != IntPtr.Zero && defViewHost != progman)
+            {
+                InvalidateRect(defViewHost, IntPtr.Zero, true);
+                RedrawWindow(defViewHost, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
         }
         catch { }
+    }
+
+    private static System.Diagnostics.Process? _watchdogProc;
+    private static EventWaitHandle? _cleanExitEvent;
+
+    public static string CleanExitEventName(int pid) => $"SpotifyLyricsWallpaper_CleanExit_{pid}";
+
+    /// <summary>
+    /// Spawns a tiny background watchdog instance of this executable that sleeps on the kernel
+    /// process handle (0% CPU) and immediately restores the native desktop wallpaper if the main
+    /// process is killed abruptly (Task Manager, TerminateProcess, crash).
+    /// </summary>
+    public static void StartDesktopWatchdog()
+    {
+        try
+        {
+            if (_watchdogProc is { HasExited: false }) return;
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
+
+            int pid = Environment.ProcessId;
+            _cleanExitEvent ??= new EventWaitHandle(false, EventResetMode.ManualReset, CleanExitEventName(pid));
+            _cleanExitEvent.Reset();
+
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = exePath,
+                Arguments = $"--watchdog {pid}",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+            };
+            _watchdogProc = System.Diagnostics.Process.Start(psi);
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Signals the watchdog that we detached/exited cleanly so it can exit quietly.
+    /// </summary>
+    public static void StopDesktopWatchdog()
+    {
+        try
+        {
+            _cleanExitEvent?.Set();
+            if (_watchdogProc is { HasExited: false })
+            {
+                try { _watchdogProc.Kill(); } catch { }
+            }
+            _watchdogProc?.Dispose();
+            _watchdogProc = null;
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Entry point for `--watchdog <parentPid>` mode. Waits for the parent process to exit and
+    /// restores the desktop wallpaper if it terminated abruptly without signaling clean exit.
+    /// </summary>
+    public static void RunWatchdogLoop(int parentPid)
+    {
+        EventWaitHandle? cleanEv = null;
+        try
+        {
+            EventWaitHandle.TryOpenExisting(CleanExitEventName(parentPid), out cleanEv);
+        }
+        catch { }
+
+        try
+        {
+            using var parent = System.Diagnostics.Process.GetProcessById(parentPid);
+            parent.WaitForExit();
+        }
+        catch
+        {
+            // Parent already exited
+        }
+
+        bool cleanExit = false;
+        try
+        {
+            if (cleanEv != null)
+            {
+                cleanExit = cleanEv.WaitOne(0);
+                cleanEv.Dispose();
+            }
+            else if (EventWaitHandle.TryOpenExisting(CleanExitEventName(parentPid), out var ev2))
+            {
+                using (ev2)
+                {
+                    cleanExit = ev2.WaitOne(0);
+                }
+            }
+        }
+        catch { }
+
+        if (!cleanExit)
+        {
+            // Give Windows a brief moment to destroy the dead child HWND inside WorkerW
+            Thread.Sleep(100);
+            RestoreDesktopWallpaper();
+            Thread.Sleep(280);
+            RestoreDesktopWallpaper();
+        }
     }
 
     public static Screen ResolveScreen(string? deviceName)

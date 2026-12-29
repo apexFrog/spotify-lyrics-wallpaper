@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.Win32;
 using SpotifyLyricsWallpaper.Forms;
 using SpotifyLyricsWallpaper.Services;
 
@@ -66,7 +67,14 @@ public sealed class TrayApplicationContext : ApplicationContext
         ApplyTrayLocalization();
 
         WireEvents();
+        SystemEvents.SessionEnding += OnSessionEnding;
         _ = StartAllAsync();
+    }
+
+    private void OnSessionEnding(object? sender, SessionEndingEventArgs e)
+    {
+        DesktopWallpaperHost.RestoreDesktopWallpaper(_wallpaperForm);
+        DesktopWallpaperHost.StopDesktopWatchdog();
     }
 
     private void LoadSchemaDefaults()
@@ -610,8 +618,10 @@ public sealed class TrayApplicationContext : ApplicationContext
         _audioService.Dispose();
         _mediaService.Dispose();
 
+        SystemEvents.SessionEnding -= OnSessionEnding;
         _settingsForm?.Close();
         DesktopWallpaperHost.RestoreDesktopWallpaper(_wallpaperForm);
+        DesktopWallpaperHost.StopDesktopWatchdog();
         _wallpaperForm.ForceClose();
 
         ExitThread();

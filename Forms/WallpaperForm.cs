@@ -201,9 +201,11 @@ public sealed class WallpaperForm : Form
             FormBorderStyle = FormBorderStyle.None;
             if (!Visible) Show();
             DesktopWallpaperHost.AttachToDesktop(this, screen);
+            DesktopWallpaperHost.StartDesktopWatchdog();
         }
         else
         {
+            DesktopWallpaperHost.StopDesktopWatchdog();
             DesktopWallpaperHost.DetachFromDesktop(this, screen);
             ShowInTaskbar = true;
             if (!Visible) Show();
