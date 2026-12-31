@@ -22,6 +22,7 @@ public static class AmalgamaTranslationService
     private static readonly ConcurrentDictionary<string, List<CascadeItem>> BandsCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, List<CascadeItem>> SongsCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, TranslationResult> ResultCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string> LineTransCache = new(StringComparer.OrdinalIgnoreCase);
 
     // Windows-1251 lookup table for bytes 0x80..0xBF (0xC0..0xFF map directly to U+0410..U+044F)
     private static readonly char[] Cp1251Mid =
@@ -494,7 +495,7 @@ public static class AmalgamaTranslationService
     private static string ToAmalgamaSlug(string s)
     {
         string f = FoldAscii(s).ToLowerInvariant();
-        f = Regex.Replace(f, @"['’`]", "");
+        f = Regex.Replace(f, @"['’‘`´ʼ′‛‚]", "");
         f = Regex.Replace(f, @"[^a-z0-9]+", "_").Trim('_');
         return f;
     }
@@ -512,9 +513,9 @@ public static class AmalgamaTranslationService
                 sb.Append(c);
                 prevSpace = false;
             }
-            else if (c is '\'' or '’' or '`')
+            else if (c is '\'' or '’' or '‘' or '`' or '´' or 'ʼ' or '′' or '‛' or '‚')
             {
-                // Drop apostrophes so "don't" == "dont"
+                // Drop all apostrophe / single-quote variants so "I'll" == "I‘ll" == "Ill"
             }
             else if (!prevSpace)
             {
@@ -550,5 +551,169 @@ public static class AmalgamaTranslationService
             else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) lat++;
         }
         return cyr > 0 && cyr >= lat;
+    }
+
+    /// <summary>
+    /// Batch-translates unique lyric lines to Russian via Google Translate (clients5)
+    /// with MyMemory fallback. Used both for songs absent from Amalgama-lab and to fill
+    /// individual unmatched lines inside partially-matched songs.
+    /// </summary>
+    public static async Task<Dictionary<string, string>> TranslateLinesToRussianAsync(
+        IReadOnlyList<string> rawLines,
+        CancellationToken ct = default)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (rawLines == null || rawLines.Count == 0) return result;
+
+        var pending = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var raw in rawLines)
+        {
+            var line = (raw ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(line) || line == "♪" || HasMostlyCyrillic(line)) continue;
+            if (!seen.Add(line)) continue;
+
+            if (LineTransCache.TryGetValue(line, out var cached))
+            {
+                if (!string.IsNullOrWhiteSpace(cached)) result[line] = cached;
+            }
+            else
+            {
+                pending.Add(line);
+            }
+        }
+
+        if (pending.Count == 0) return result;
+
+        // Chunk pending lines into small URL-safe batches (~14 lines / ~900 chars per request)
+        var batches = new List<List<string>>();
+        var cur = new List<string>();
+        int curChars = 0;
+        foreach (var line in pending)
+        {
+            if (cur.Count >= 14 || (curChars + line.Length > 850 && cur.Count > 0))
+            {
+                batches.Add(cur);
+                cur = new List<string>();
+                curChars = 0;
+            }
+            cur.Add(line);
+            curChars += line.Length + 2;
+        }
+        if (cur.Count > 0) batches.Add(cur);
+
+        foreach (var batch in batches)
+        {
+            ct.ThrowIfCancellationRequested();
+            var translated = await TryGoogleClients5BatchAsync(batch, ct);
+
+            // If batch split didn't preserve exact line count, fall back per-line or MyMemory
+            if (translated == null || translated.Count != batch.Count)
+            {
+                translated = new List<string>(batch.Count);
+                foreach (var line in batch)
+                {
+                    var single = await TryGoogleClients5SingleAsync(line, ct)
+                                 ?? await TryMyMemorySingleAsync(line, ct)
+                                 ?? "";
+                    translated.Add(single);
+                }
+            }
+
+            if (LineTransCache.Count > 4000) LineTransCache.Clear();
+            for (int i = 0; i < batch.Count; i++)
+            {
+                var orig = batch[i];
+                var tr = (translated[i] ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(tr) && !string.Equals(tr, orig, StringComparison.OrdinalIgnoreCase))
+                {
+                    LineTransCache[orig] = tr;
+                    result[orig] = tr;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static async Task<List<string>?> TryGoogleClients5BatchAsync(List<string> lines, CancellationToken ct)
+    {
+        try
+        {
+            string joined = string.Join("\n", lines.Select(l => l.Replace("\r", " ").Replace("\n", " ")));
+            string url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=ru&q=" + Uri.EscapeDataString(joined);
+            using var resp = await Http.GetAsync(url, ct);
+            if (!resp.IsSuccessStatusCode) return null;
+
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            var text = ExtractClients5Text(json);
+            if (string.IsNullOrWhiteSpace(text)) return null;
+
+            var parts = text.Split('\n').Select(s => s.Trim()).ToList();
+            return parts.Count == lines.Count ? parts : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task<string?> TryGoogleClients5SingleAsync(string line, CancellationToken ct)
+    {
+        try
+        {
+            string url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=ru&q=" + Uri.EscapeDataString(line);
+            using var resp = await Http.GetAsync(url, ct);
+            if (!resp.IsSuccessStatusCode) return null;
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            return ExtractClients5Text(json);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? ExtractClients5Text(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Array && root.GetArrayLength() > 0)
+            {
+                var first = root[0];
+                if (first.ValueKind == JsonValueKind.Array && first.GetArrayLength() > 0 && first[0].ValueKind == JsonValueKind.String)
+                    return first[0].GetString();
+                if (first.ValueKind == JsonValueKind.String)
+                    return first.GetString();
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static async Task<string?> TryMyMemorySingleAsync(string line, CancellationToken ct)
+    {
+        try
+        {
+            string url = "https://api.mymemory.translated.net/get?langpair=en|ru&q=" + Uri.EscapeDataString(line);
+            using var resp = await Http.GetAsync(url, ct);
+            if (!resp.IsSuccessStatusCode) return null;
+            var json = await resp.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("responseData", out var rd) &&
+                rd.TryGetProperty("translatedText", out var tt) &&
+                tt.ValueKind == JsonValueKind.String)
+            {
+                var s = WebUtility.HtmlDecode(tt.GetString() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(s) && !s.StartsWith("MYMEMORY WARNING", StringComparison.OrdinalIgnoreCase))
+                    return s;
+            }
+        }
+        catch { }
+        return null;
     }
 }

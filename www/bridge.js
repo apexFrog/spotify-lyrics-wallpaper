@@ -68,6 +68,23 @@
     });
   };
 
+  // Batch machine-translation fallback for songs/lines missing on Amalgama-lab
+  var lineTransSeq = 0;
+  var lineTransCallbacks = {};
+  window.slwTranslateLines = function (lines, cb) {
+    if (!(window.chrome && window.chrome.webview) || !Array.isArray(lines) || !lines.length) {
+      if (typeof cb === 'function') cb({});
+      return;
+    }
+    var tok = ++lineTransSeq;
+    lineTransCallbacks[tok] = cb;
+    window.chrome.webview.postMessage({
+      type: 'translateLines',
+      token: tok,
+      lines: lines
+    });
+  };
+
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener('message', function (ev) {
       var msg = ev.data;
@@ -119,6 +136,14 @@
           if (tcb) {
             delete transCallbacks[msg.token];
             try { tcb({ found: !!msg.found, url: msg.url || '', pairs: msg.pairs || [] }); } catch (e) {}
+          }
+          break;
+
+        case 'translateLinesResult':
+          var ltcb = lineTransCallbacks[msg.token];
+          if (ltcb) {
+            delete lineTransCallbacks[msg.token];
+            try { ltcb(msg.map || {}); } catch (e) {}
           }
           break;
 

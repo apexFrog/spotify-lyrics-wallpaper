@@ -461,6 +461,14 @@
 				"type": "bool",
 				"value": true
 			},
+			"rutransfallback": {
+				"condition": "rutranslation.value",
+				"index": 47.5,
+				"order": 147.5,
+				"text": "ui_slw_ru_fallback",
+				"type": "bool",
+				"value": true
+			},
 			"transmode": {
 				"condition": "rutranslation.value",
 				"index": 48,
@@ -2814,6 +2822,7 @@
 				"ui_slw_wpal_v1": "Вариант 1 (классический)",
 				"ui_slw_wpal_v2": "Вариант 2 (OKLab)",
 				"ui_slw_ru_trans": "Перевод текста на русский (Amalgama)",
+				"ui_slw_ru_fallback": "Автоперевод пропущенных песен и строк",
 				"ui_slw_tr_mode": "Эффект появления перевода",
 				"ui_slw_tr_same": "Как у основного текста"
 			},
@@ -3052,6 +3061,7 @@
 				"ui_slw_wpal_v1": "Option 1 (classic)",
 				"ui_slw_wpal_v2": "Option 2 (OKLab)",
 				"ui_slw_ru_trans": "Russian lyrics translation (Amalgama)",
+				"ui_slw_ru_fallback": "Auto-translate missing songs & lines",
 				"ui_slw_tr_mode": "Translation animation",
 				"ui_slw_tr_same": "Same as lyrics"
 			},
@@ -3290,6 +3300,7 @@
 				"ui_slw_wpal_v1": "方案 1（经典）",
 				"ui_slw_wpal_v2": "方案 2（OKLab）",
 				"ui_slw_ru_trans": "俄语歌词翻译 (Amalgama)",
+				"ui_slw_ru_fallback": "自动翻译缺失的歌曲和行",
 				"ui_slw_tr_mode": "翻译出现动画",
 				"ui_slw_tr_same": "与主歌词相同"
 			},
@@ -3528,6 +3539,7 @@
 				"ui_slw_wpal_v1": "案 1（クラシック）",
 				"ui_slw_wpal_v2": "案 2（OKLab）",
 				"ui_slw_ru_trans": "ロシア語歌詞翻訳 (Amalgama)",
+				"ui_slw_ru_fallback": "未収録の曲・行を自動翻訳",
 				"ui_slw_tr_mode": "翻訳のアニメーション",
 				"ui_slw_tr_same": "歌詞と同じ"
 			},
@@ -3766,6 +3778,7 @@
 				"ui_slw_wpal_v1": "옵션 1 (클래식)",
 				"ui_slw_wpal_v2": "옵션 2 (OKLab)",
 				"ui_slw_ru_trans": "러시아어 가사 번역 (Amalgama)",
+				"ui_slw_ru_fallback": "누락된 곡/줄 자동 번역",
 				"ui_slw_tr_mode": "번역 표시 애니메이션",
 				"ui_slw_tr_same": "가사와 동일"
 			}

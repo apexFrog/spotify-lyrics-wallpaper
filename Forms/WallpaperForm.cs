@@ -110,6 +110,23 @@ public sealed class WallpaperForm : Form
                     var title = root.TryGetProperty("title", out var tiEl) ? tiEl.GetString() ?? "" : "";
                     _ = HandleFetchTranslationAsync(token, artist, title);
                 }
+                else if (msgType == "translateLines")
+                {
+                    int token = root.TryGetProperty("token", out var tokEl) && tokEl.TryGetInt32(out var tk) ? tk : 0;
+                    var lines = new List<string>();
+                    if (root.TryGetProperty("lines", out var arrEl) && arrEl.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var it in arrEl.EnumerateArray())
+                        {
+                            if (it.ValueKind == JsonValueKind.String)
+                            {
+                                var s = it.GetString();
+                                if (!string.IsNullOrWhiteSpace(s)) lines.Add(s);
+                            }
+                        }
+                    }
+                    _ = HandleTranslateLinesAsync(token, lines);
+                }
             }
         }
         catch { }
@@ -148,6 +165,33 @@ public sealed class WallpaperForm : Form
                 found = false,
                 url = "",
                 pairs = Array.Empty<object>()
+            });
+            PostJsonSafe(json);
+        }
+    }
+
+    private async Task HandleTranslateLinesAsync(int token, List<string> lines)
+    {
+        try
+        {
+            var map = await AmalgamaTranslationService.TranslateLinesToRussianAsync(lines);
+            if (!_webReady || IsDisposed) return;
+            var json = JsonSerializer.Serialize(new
+            {
+                type = "translateLinesResult",
+                token,
+                map
+            });
+            PostJsonSafe(json);
+        }
+        catch
+        {
+            if (!_webReady || IsDisposed) return;
+            var json = JsonSerializer.Serialize(new
+            {
+                type = "translateLinesResult",
+                token,
+                map = new Dictionary<string, string>()
             });
             PostJsonSafe(json);
         }
